@@ -1,424 +1,721 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simple Drive API Test</title>
+    <title>Google Drive File Manager</title>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 50px auto;
-            padding: 20px;
-            background-color: #f5f5f5;
-        }
-        
-        .container {
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
-        }
-        
-        .step {
-            background: #f8f9fa;
-            border-left: 4px solid #007bff;
-            padding: 15px;
-            margin: 15px 0;
-            border-radius: 0 5px 5px 0;
-        }
-        
-        .step h3 {
-            margin: 0 0 10px 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
             color: #333;
         }
-        
-        input[type="text"] {
-            width: 100%;
-            padding: 10px;
-            border: 2px solid #ddd;
-            border-radius: 5px;
-            margin: 10px 0;
-            font-size: 16px;
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
         }
-        
-        button {
-            background: #007bff;
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .header h1 {
+            color: #4285f4;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            font-weight: 600;
+        }
+
+        .auth-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #4285f4, #34a853);
             color: white;
             border: none;
             padding: 12px 24px;
-            border-radius: 5px;
+            border-radius: 25px;
             cursor: pointer;
             font-size: 16px;
-            margin: 10px 5px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
         }
-        
-        button:hover {
-            background: #0056b3;
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(66, 133, 244, 0.4);
         }
-        
-        button:disabled {
-            background: #6c757d;
-            cursor: not-allowed;
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ea4335, #fbbc05);
         }
-        
-        .status {
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 5px;
-            font-weight: bold;
+
+        .btn-danger:hover {
+            box-shadow: 0 5px 15px rgba(234, 67, 53, 0.4);
         }
-        
-        .success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
+
+        .main-content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
         }
-        
-        .error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
+
+        .upload-section {
+            background: #f8f9ff;
+            border: 2px dashed #4285f4;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
         }
-        
-        .warning {
-            background: #fff3cd;
-            color: #856404;
-            border: 1px solid #ffeaa7;
+
+        .upload-section:hover {
+            border-color: #34a853;
+            background: #f0f8f0;
         }
-        
-        .info {
-            background: #d1ecf1;
-            color: #0c5460;
-            border: 1px solid #bee5eb;
-        }
-        
-        #log {
-            background: #000;
-            color: #0f0;
-            padding: 15px;
-            border-radius: 5px;
-            font-family: monospace;
-            max-height: 300px;
-            overflow-y: auto;
-            white-space: pre-wrap;
-            margin: 15px 0;
-        }
-        
-        .hidden {
+
+        .file-input {
             display: none;
         }
-        
-        .check-item {
+
+        .upload-btn {
+            background: linear-gradient(45deg, #34a853, #4285f4);
+            font-size: 18px;
+            padding: 15px 30px;
+        }
+
+        .files-section h2 {
+            color: #4285f4;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .file-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid #e1e5e9;
+        }
+
+        .file-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .file-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(45deg, #4285f4, #34a853);
+            border-radius: 8px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            padding: 8px;
-            border-bottom: 1px solid #eee;
-        }
-        
-        .check-pass {
-            color: #28a745;
+            justify-content: center;
+            color: white;
             font-weight: bold;
+            margin-bottom: 15px;
         }
-        
-        .check-fail {
-            color: #dc3545;
-            font-weight: bold;
+
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            word-break: break-all;
+        }
+
+        .file-info {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 20px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #4285f4;
+            color: #4285f4;
+        }
+
+        .btn-outline:hover {
+            background: #4285f4;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4285f4;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c66;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .success {
+            background: #efe;
+            border: 1px solid #cfc;
+            color: #6c6;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid #4285f4;
+        }
+
+        .breadcrumb {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .breadcrumb a {
+            color: #4285f4;
+            text-decoration: none;
+            margin-right: 5px;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .files-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>🔧 Simple Google Drive API Test</h1>
-        <p>Let's test step by step to find the exact issue...</p>
-
-        <!-- Step 1: Environment Check -->
-        <div class="step">
-            <h3>Step 1: Environment Check</h3>
-            <div id="environmentCheck">
-                <div class="check-item">
-                    <span>Current URL Protocol:</span>
-                    <span id="protocolCheck">Checking...</span>
+        <div class="header">
+            <h1>🗂️ Google Drive File Manager</h1>
+            <p>Access and manage your Google Drive files with ease</p>
+            
+            <div class="auth-section">
+                <div id="signed-out" style="display: none;">
+                    <p>Please sign in to access your Google Drive files</p>
+                    <button class="btn" onclick="signIn()">Sign In with Google</button>
                 </div>
-                <div class="check-item">
-                    <span>Google APIs Script:</span>
-                    <span id="gapiCheck">Checking...</span>
-                </div>
-                <div class="check-item">
-                    <span>Google Identity Services:</span>
-                    <span id="gsiCheck">Checking...</span>
+                
+                <div id="signed-in" style="display: none;">
+                    <div class="user-info">
+                        <img id="user-avatar" class="user-avatar" src="" alt="User Avatar">
+                        <div>
+                            <div><strong id="user-name"></strong></div>
+                            <div id="user-email" style="color: #666; font-size: 14px;"></div>
+                        </div>
+                        <button class="btn btn-danger" onclick="signOut()">Sign Out</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Step 2: Client ID Input -->
-        <div class="step">
-            <h3>Step 2: Enter Your Client ID</h3>
-            <p>Paste your Client ID from Google Cloud Console:</p>
-            <input type="text" id="clientId" placeholder="123456789-abc123def456.apps.googleusercontent.com">
-            <br>
-            <button onclick="validateAndTest()" id="testBtn">🧪 Test Client ID</button>
-            <div id="clientIdStatus"></div>
-        </div>
+        <div class="main-content" id="main-content" style="display: none;">
+            <div class="upload-section">
+                <h3>📤 Upload Files</h3>
+                <p style="margin: 10px 0; color: #666;">Drag and drop files here or click to browse</p>
+                <input type="file" id="file-input" class="file-input" multiple>
+                <button class="btn upload-btn" onclick="document.getElementById('file-input').click()">
+                    Choose Files to Upload
+                </button>
+            </div>
 
-        <!-- Step 3: Manual Auth Test -->
-        <div class="step hidden" id="authStep">
-            <h3>Step 3: Authentication Test</h3>
-            <p>If Client ID is valid, this button will appear:</p>
-            <button onclick="startAuth()" id="authBtn">🔐 Sign In to Google Drive</button>
-            <div id="authStatus"></div>
-        </div>
-
-        <!-- Step 4: API Test -->
-        <div class="step hidden" id="apiStep">
-            <h3>Step 4: Drive API Test</h3>
-            <button onclick="testDriveAPI()" id="driveBtn">📁 List Drive Files</button>
-            <div id="driveStatus"></div>
-        </div>
-
-        <!-- Debug Log -->
-        <div class="step">
-            <h3>Debug Log</h3>
-            <div id="log">Loading...</div>
-            <button onclick="clearLog()">Clear Log</button>
-            <button onclick="copyLog()">Copy Log</button>
+            <div class="files-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>📁 Your Files</h2>
+                    <button class="btn btn-outline" onclick="loadFiles()">🔄 Refresh</button>
+                </div>
+                
+                <div class="breadcrumb" id="breadcrumb">
+                    <a href="#" onclick="loadFiles('')">🏠 Root</a>
+                </div>
+                
+                <div id="loading" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>Loading your files...</p>
+                </div>
+                
+                <div id="error-message" class="error" style="display: none;"></div>
+                <div id="success-message" class="success" style="display: none;"></div>
+                
+                <div class="files-grid" id="files-grid"></div>
+            </div>
         </div>
     </div>
 
-    <!-- Load Google APIs -->
-    <script src="https://apis.google.com/js/api.js" onload="onGapiLoad()" onerror="onGapiError()"></script>
-    <script src="https://accounts.google.com/gsi/client" onload="onGsiLoad()" onerror="onGsiError()"></script>
-
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="https://accounts.google.com/gsi/client"></script>
+    
     <script>
-        let logText = '';
-        let gapiLoaded = false;
-        let gsiLoaded = false;
-        let tokenClient = null;
-        let accessToken = null;
+        // Replace with your Google Cloud Console credentials
+        const CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE';
+        const API_KEY = 'YOUR_GOOGLE_API_KEY_HERE';
+        const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
+        const SCOPES = 'https://www.googleapis.com/auth/drive';
 
-        function log(message, type = 'info') {
-            const timestamp = new Date().toLocaleTimeString();
-            const logEntry = [${timestamp}] ${message}\n;
-            logText += logEntry;
-            
-            document.getElementById('log').textContent = logText;
-            document.getElementById('log').scrollTop = document.getElementById('log').scrollHeight;
-            
-            console.log([${type}] ${message});
+        let tokenClient;
+        let gapi_inited = false;
+        let gsi_inited = false;
+        let currentFolder = '';
+        let folderStack = [];
+
+        // Initialize Google APIs
+        function gapiLoaded() {
+            gapi.load('client', initializeGapiClient);
         }
 
-        function clearLog() {
-            logText = '';
-            document.getElementById('log').textContent = 'Log cleared...\n';
+        async function initializeGapiClient() {
+            await gapi.client.init({
+                apiKey: API_KEY,
+                discoveryDocs: [DISCOVERY_DOC],
+            });
+            gapi_inited = true;
+            maybeEnableButtons();
         }
 
-        function copyLog() {
-            navigator.clipboard.writeText(logText).then(() => {
-                alert('Log copied to clipboard!');
+        function gisLoaded() {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: SCOPES,
+                callback: handleAuthResponse,
+            });
+            gsi_inited = true;
+            maybeEnableButtons();
+        }
+
+        function maybeEnableButtons() {
+            if (gapi_inited && gsi_inited) {
+                checkSignInStatus();
+            }
+        }
+
+        function handleAuthResponse(resp) {
+            if (resp.error !== undefined) {
+                showError('Authentication failed: ' + resp.error);
+                return;
+            }
+            
+            updateSigninStatus(true);
+            loadUserProfile();
+            loadFiles();
+        }
+
+        function checkSignInStatus() {
+            const token = gapi.client.getToken();
+            updateSigninStatus(token !== null);
+            if (token) {
+                loadUserProfile();
+                loadFiles();
+            }
+        }
+
+        function updateSigninStatus(isSignedIn) {
+            document.getElementById('signed-in').style.display = isSignedIn ? 'block' : 'none';
+            document.getElementById('signed-out').style.display = isSignedIn ? 'none' : 'block';
+            document.getElementById('main-content').style.display = isSignedIn ? 'block' : 'none';
+        }
+
+        function signIn() {
+            tokenClient.callback = handleAuthResponse;
+            
+            if (gapi.client.getToken() === null) {
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            } else {
+                tokenClient.requestAccessToken({prompt: ''});
+            }
+        }
+
+        function signOut() {
+            const token = gapi.client.getToken();
+            if (token !== null) {
+                google.accounts.oauth2.revoke(token.access_token);
+                gapi.client.setToken('');
+            }
+            updateSigninStatus(false);
+            document.getElementById('files-grid').innerHTML = '';
+            currentFolder = '';
+            folderStack = [];
+        }
+
+        async function loadUserProfile() {
+            try {
+                const response = await gapi.client.request({
+                    'path': 'https://www.googleapis.com/oauth2/v2/userinfo',
+                });
+                
+                const profile = response.result;
+                document.getElementById('user-name').textContent = profile.name;
+                document.getElementById('user-email').textContent = profile.email;
+                document.getElementById('user-avatar').src = profile.picture;
+            } catch (error) {
+                console.error('Error loading user profile:', error);
+            }
+        }
+
+        async function loadFiles(folderId = '') {
+            showLoading(true);
+            hideMessages();
+            
+            try {
+                let query = "trashed=false";
+                if (folderId) {
+                    query += ` and parents in '${folderId}'`;
+                } else {
+                    query += " and parents in 'root'";
+                }
+                
+                const response = await gapi.client.drive.files.list({
+                    q: query,
+                    orderBy: 'folder,name',
+                    fields: 'files(id,name,mimeType,size,modifiedTime,parents,webViewLink,webContentLink)',
+                });
+
+                const files = response.result.files;
+                displayFiles(files);
+                updateBreadcrumb(folderId);
+                currentFolder = folderId;
+                
+            } catch (error) {
+                showError('Error loading files: ' + error.message);
+                console.error('Error loading files:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayFiles(files) {
+            const grid = document.getElementById('files-grid');
+            grid.innerHTML = '';
+
+            if (files.length === 0) {
+                grid.innerHTML = '<p style="text-align: center; color: #666; grid-column: 1/-1;">No files found in this folder.</p>';
+                return;
+            }
+
+            files.forEach(file => {
+                const card = createFileCard(file);
+                grid.appendChild(card);
             });
         }
 
-        function setStatus(elementId, message, type = 'info') {
-            const element = document.getElementById(elementId);
-            element.innerHTML = <div class="status ${type}">${message}</div>;
-        }
-
-        function onGapiLoad() {
-            log('✅ Google APIs script loaded successfully');
-            gapiLoaded = true;
-            document.getElementById('gapiCheck').innerHTML = '<span class="check-pass">✅ LOADED</span>';
-            checkEnvironment();
-        }
-
-        function onGapiError() {
-            log('❌ Failed to load Google APIs script', 'error');
-            document.getElementById('gapiCheck').innerHTML = '<span class="check-fail">❌ FAILED</span>';
-        }
-
-        function onGsiLoad() {
-            log('✅ Google Identity Services script loaded successfully');
-            gsiLoaded = true;
-            document.getElementById('gsiCheck').innerHTML = '<span class="check-pass">✅ LOADED</span>';
-            checkEnvironment();
-        }
-
-        function onGsiError() {
-            log('❌ Failed to load Google Identity Services script', 'error');
-            document.getElementById('gsiCheck').innerHTML = '<span class="check-fail">❌ FAILED</span>';
-        }
-
-        function checkEnvironment() {
-            log('🔍 Checking environment...');
+        function createFileCard(file) {
+            const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
+            const size = file.size ? formatFileSize(parseInt(file.size)) : 'N/A';
+            const modified = new Date(file.modifiedTime).toLocaleDateString();
             
-            // Check protocol
-            const protocol = window.location.protocol;
-            const hostname = window.location.hostname;
-            const isSecure = protocol === 'https:' || hostname === 'localhost' || hostname === '127.0.0.1';
+            const card = document.createElement('div');
+            card.className = 'file-card';
             
-            document.getElementById('protocolCheck').innerHTML = isSecure ? 
-                '<span class="check-pass">✅ OK</span>' : 
-                '<span class="check-fail">❌ NEED HTTPS/LOCALHOST</span>';
+            const icon = getFileIcon(file.mimeType);
             
-            log(Protocol: ${protocol}, Host: ${hostname}, Secure: ${isSecure});
-            log(Full URL: ${window.location.href});
-            
-            if (gapiLoaded && gsiLoaded && isSecure) {
-                log('✅ Environment looks good! Ready to test Client ID');
-                setStatus('clientIdStatus', 'Environment ready. Enter your Client ID above.', 'success');
-            } else {
-                log('❌ Environment issues detected', 'error');
-                let issues = [];
-                if (!gapiLoaded) issues.push('Google APIs not loaded');
-                if (!gsiLoaded) issues.push('Google Identity Services not loaded');
-                if (!isSecure) issues.push('Need HTTPS or localhost');
-                setStatus('clientIdStatus', Issues: ${issues.join(', ')}, 'error');
-            }
-        }
-
-        async function validateAndTest() {
-            const clientId = document.getElementById('clientId').value.trim();
-            log(🧪 Testing Client ID: ${clientId.substring(0, 20)}...);
-            
-            if (!clientId) {
-                setStatus('clientIdStatus', 'Please enter your Client ID', 'error');
-                return;
-            }
-            
-            if (!clientId.includes('.apps.googleusercontent.com')) {
-                setStatus('clientIdStatus', 'Invalid Client ID format. Should end with .apps.googleusercontent.com', 'error');
-                log('❌ Invalid Client ID format');
-                return;
-            }
-            
-            if (!gapiLoaded || !gsiLoaded) {
-                setStatus('clientIdStatus', 'Google APIs not loaded yet. Wait a moment and try again.', 'warning');
-                return;
-            }
-            
-            try {
-                // Initialize GAPI
-                log('🔄 Initializing Google API client...');
-                await new Promise((resolve) => gapi.load('client', resolve));
-                
-                await gapi.client.init({
-                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']
-                });
-                log('✅ Google API client initialized');
-                
-                // Initialize GSI
-                log('🔄 Initializing Google Sign-In...');
-                tokenClient = google.accounts.oauth2.initTokenClient({
-                    client_id: clientId,
-                    scope: 'https://www.googleapis.com/auth/drive.readonly',
-                    callback: (response) => {
-                        if (response.error) {
-                            log(❌ Auth error: ${response.error}, 'error');
-                            setStatus('authStatus', Authentication failed: ${response.error}, 'error');
-                        } else {
-                            accessToken = response.access_token;
-                            log('✅ Authentication successful!');
-                            setStatus('authStatus', 'Signed in successfully! Now test the Drive API below.', 'success');
-                            document.getElementById('apiStep').classList.remove('hidden');
-                        }
-                    },
-                    error_callback: (error) => {
-                        log(❌ Auth setup error: ${JSON.stringify(error)}, 'error');
-                        setStatus('authStatus', Auth setup failed: ${error.type}, 'error');
+            card.innerHTML = `
+                <div class="file-icon">${icon}</div>
+                <div class="file-name">${file.name}</div>
+                <div class="file-info">
+                    <div>Size: ${size}</div>
+                    <div>Modified: ${modified}</div>
+                </div>
+                <div class="file-actions">
+                    ${isFolder ? 
+                        `<button class="btn btn-small btn-outline" onclick="openFolder('${file.id}', '${file.name}')">Open</button>` :
+                        `<button class="btn btn-small btn-outline" onclick="viewFile('${file.webViewLink}')">View</button>
+                         <button class="btn btn-small btn-outline" onclick="downloadFile('${file.id}', '${file.name}')">Download</button>`
                     }
-                });
-                
-                log('✅ Token client created successfully');
-                setStatus('clientIdStatus', 'Client ID validated! You can now test authentication below.', 'success');
-                document.getElementById('authStep').classList.remove('hidden');
-                
-            } catch (error) {
-                log(❌ Setup failed: ${error.message}, 'error');
-                setStatus('clientIdStatus', Setup failed: ${error.message}, 'error');
-                
-                // Common error explanations
-                if (error.message.includes('origin')) {
-                    setStatus('clientIdStatus', 'Origin mismatch! Make sure you added http://localhost:8000 to your OAuth settings in Google Cloud Console.', 'error');
-                }
-            }
+                    <button class="btn btn-small btn-danger" onclick="deleteFile('${file.id}', '${file.name}')">Delete</button>
+                </div>
+            `;
+            
+            return card;
         }
 
-        function startAuth() {
-            if (!tokenClient) {
-                setStatus('authStatus', 'Token client not ready. Test Client ID first.', 'error');
+        function getFileIcon(mimeType) {
+            if (mimeType === 'application/vnd.google-apps.folder') return '📁';
+            if (mimeType.startsWith('image/')) return '🖼️';
+            if (mimeType.startsWith('video/')) return '🎥';
+            if (mimeType.startsWith('audio/')) return '🎵';
+            if (mimeType.includes('pdf')) return '📄';
+            if (mimeType.includes('document')) return '📝';
+            if (mimeType.includes('spreadsheet')) return '📊';
+            if (mimeType.includes('presentation')) return '📺';
+            return '📄';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function openFolder(folderId, folderName) {
+            folderStack.push({id: currentFolder, name: getCurrentFolderName()});
+            loadFiles(folderId);
+        }
+
+        function getCurrentFolderName() {
+            const breadcrumb = document.getElementById('breadcrumb');
+            const links = breadcrumb.querySelectorAll('a');
+            return links.length > 1 ? links[links.length - 1].textContent : 'Root';
+        }
+
+        function updateBreadcrumb(folderId) {
+            const breadcrumb = document.getElementById('breadcrumb');
+            
+            if (!folderId) {
+                breadcrumb.innerHTML = '<a href="#" onclick="loadFiles(\'\')">🏠 Root</a>';
                 return;
             }
             
-            log('🔐 Starting authentication flow...');
-            setStatus('authStatus', 'Opening Google sign-in popup...', 'info');
+            // This is simplified - in a real app, you'd want to fetch the full path
+            let breadcrumbHtml = '<a href="#" onclick="loadFiles(\'\')">🏠 Root</a>';
             
-            try {
-                tokenClient.requestAccessToken({prompt: 'consent'});
-            } catch (error) {
-                log(❌ Auth request failed: ${error.message}, 'error');
-                setStatus('authStatus', Auth request failed: ${error.message}, 'error');
+            if (folderStack.length > 0) {
+                breadcrumbHtml += ' / <a href="#" onclick="navigateBack()">← Back</a>';
+            }
+            
+            breadcrumb.innerHTML = breadcrumbHtml;
+        }
+
+        function navigateBack() {
+            if (folderStack.length > 0) {
+                const parent = folderStack.pop();
+                loadFiles(parent.id);
+            } else {
+                loadFiles('');
             }
         }
 
-        async function testDriveAPI() {
-            if (!accessToken) {
-                setStatus('driveStatus', 'Not authenticated. Sign in first.', 'error');
+        function viewFile(webViewLink) {
+            window.open(webViewLink, '_blank');
+        }
+
+        async function downloadFile(fileId, fileName) {
+            try {
+                const response = await gapi.client.drive.files.get({
+                    fileId: fileId,
+                    alt: 'media'
+                });
+                
+                const blob = new Blob([response.body]);
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.click();
+                window.URL.revokeObjectURL(url);
+                
+                showSuccess('File downloaded successfully!');
+            } catch (error) {
+                showError('Error downloading file: ' + error.message);
+            }
+        }
+
+        async function deleteFile(fileId, fileName) {
+            if (!confirm(`Are you sure you want to delete "${fileName}"?`)) {
                 return;
             }
             
-            log('📁 Testing Drive API call...');
-            setStatus('driveStatus', 'Loading your Drive files...', 'info');
-            
             try {
-                const response = await gapi.client.drive.files.list({
-                    pageSize: 10,
-                    fields: 'files(id,name,mimeType,size)'
+                await gapi.client.drive.files.delete({
+                    fileId: fileId
                 });
                 
-                const files = response.result.files;
-                log(✅ Drive API success! Found ${files.length} files:);
-                
-                let fileList = <strong>Your Google Drive files:</strong><br>;
-                files.forEach(file => {
-                    const size = file.size ? (${Math.round(file.size/1024)}KB) : '';
-                    fileList += 📄 ${file.name} ${size}<br>;
-                    log(`  - ${file.name} (${file.mimeType})`);
-                });
-                
-                setStatus('driveStatus', fileList + '<br><strong>🎉 SUCCESS! Your Google Drive API is working!</strong>', 'success');
-                
+                showSuccess('File deleted successfully!');
+                loadFiles(currentFolder);
             } catch (error) {
-                log(❌ Drive API failed: ${error.message}, 'error');
-                setStatus('driveStatus', Drive API failed: ${error.message}, 'error');
-                
-                if (error.status === 403) {
-                    setStatus('driveStatus', 'Permission denied. Make sure you enabled the Google Drive API in Google Cloud Console.', 'error');
-                }
+                showError('Error deleting file: ' + error.message);
             }
         }
+
+        // File upload functionality
+        document.getElementById('file-input').addEventListener('change', handleFileUpload);
+
+        async function handleFileUpload(event) {
+            const files = event.target.files;
+            if (files.length === 0) return;
+            
+            showLoading(true);
+            
+            for (let i = 0; i < files.length; i++) {
+                await uploadFile(files[i]);
+            }
+            
+            showLoading(false);
+            loadFiles(currentFolder);
+            event.target.value = ''; // Clear the input
+        }
+
+        async function uploadFile(file) {
+            try {
+                const metadata = {
+                    name: file.name,
+                    parents: currentFolder ? [currentFolder] : ['root']
+                };
+                
+                const form = new FormData();
+                form.append('metadata', new Blob([JSON.stringify(metadata)], {type: 'application/json'}));
+                form.append('file', file);
+                
+                const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                    method: 'POST',
+                    headers: new Headers({
+                        'Authorization': `Bearer ${gapi.client.getToken().access_token}`
+                    }),
+                    body: form
+                });
+                
+                if (response.ok) {
+                    showSuccess(`File "${file.name}" uploaded successfully!`);
+                } else {
+                    throw new Error(`Upload failed: ${response.statusText}`);
+                }
+            } catch (error) {
+                showError(`Error uploading "${file.name}": ${error.message}`);
+            }
+        }
+
+        // Utility functions
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => errorDiv.style.display = 'none', 5000);
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success-message');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            setTimeout(() => successDiv.style.display = 'none', 3000);
+        }
+
+        function hideMessages() {
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+        // Drag and drop functionality
+        const uploadSection = document.querySelector('.upload-section');
+        
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.style.borderColor = '#34a853';
+            uploadSection.style.background = '#f0f8f0';
+        });
+        
+        uploadSection.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadSection.style.borderColor = '#4285f4';
+            uploadSection.style.background = '#f8f9ff';
+        });
+        
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.style.borderColor = '#4285f4';
+            uploadSection.style.background = '#f8f9ff';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const fileInput = document.getElementById('file-input');
+                fileInput.files = files;
+                handleFileUpload({target: fileInput});
+            }
+        });
 
         // Initialize when page loads
-        window.addEventListener('load', function() {
-            log('🚀 Page loaded. Waiting for Google APIs...');
-            
-            // Check if scripts are already loaded (in case onload doesn't fire)
-            setTimeout(() => {
-                if (typeof gapi !== 'undefined' && !gapiLoaded) {
-                    onGapiLoad();
-                }
-                if (typeof google !== 'undefined' && !gsiLoaded) {
-                    onGsiLoad();
-                }
-            }, 2000);
-        });
-
-        // Capture all errors
-        window.addEventListener('error', function(e) {
-            log(💥 Error: ${e.message} (${e.filename}:${e.lineno}), 'error');
-        });
-
-        window.addEventListener('unhandledrejection', function(e) {
-            log(💥 Promise rejected: ${e.reason}, 'error');
+        window.addEventListener('load', () => {
+            gapiLoaded();
+            gisLoaded();
         });
     </script>
 </body>
