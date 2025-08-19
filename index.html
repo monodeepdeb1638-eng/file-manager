@@ -1,0 +1,425 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Drive API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .step {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .step h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        #log {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin: 15px 0;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .check-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .check-pass {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .check-fail {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Simple Google Drive API Test</h1>
+        <p>Let's test step by step to find the exact issue...</p>
+
+        <!-- Step 1: Environment Check -->
+        <div class="step">
+            <h3>Step 1: Environment Check</h3>
+            <div id="environmentCheck">
+                <div class="check-item">
+                    <span>Current URL Protocol:</span>
+                    <span id="protocolCheck">Checking...</span>
+                </div>
+                <div class="check-item">
+                    <span>Google APIs Script:</span>
+                    <span id="gapiCheck">Checking...</span>
+                </div>
+                <div class="check-item">
+                    <span>Google Identity Services:</span>
+                    <span id="gsiCheck">Checking...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Client ID Input -->
+        <div class="step">
+            <h3>Step 2: Enter Your Client ID</h3>
+            <p>Paste your Client ID from Google Cloud Console:</p>
+            <input type="text" id="clientId" placeholder="123456789-abc123def456.apps.googleusercontent.com">
+            <br>
+            <button onclick="validateAndTest()" id="testBtn">🧪 Test Client ID</button>
+            <div id="clientIdStatus"></div>
+        </div>
+
+        <!-- Step 3: Manual Auth Test -->
+        <div class="step hidden" id="authStep">
+            <h3>Step 3: Authentication Test</h3>
+            <p>If Client ID is valid, this button will appear:</p>
+            <button onclick="startAuth()" id="authBtn">🔐 Sign In to Google Drive</button>
+            <div id="authStatus"></div>
+        </div>
+
+        <!-- Step 4: API Test -->
+        <div class="step hidden" id="apiStep">
+            <h3>Step 4: Drive API Test</h3>
+            <button onclick="testDriveAPI()" id="driveBtn">📁 List Drive Files</button>
+            <div id="driveStatus"></div>
+        </div>
+
+        <!-- Debug Log -->
+        <div class="step">
+            <h3>Debug Log</h3>
+            <div id="log">Loading...</div>
+            <button onclick="clearLog()">Clear Log</button>
+            <button onclick="copyLog()">Copy Log</button>
+        </div>
+    </div>
+
+    <!-- Load Google APIs -->
+    <script src="https://apis.google.com/js/api.js" onload="onGapiLoad()" onerror="onGapiError()"></script>
+    <script src="https://accounts.google.com/gsi/client" onload="onGsiLoad()" onerror="onGsiError()"></script>
+
+    <script>
+        let logText = '';
+        let gapiLoaded = false;
+        let gsiLoaded = false;
+        let tokenClient = null;
+        let accessToken = null;
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = [${timestamp}] ${message}\n;
+            logText += logEntry;
+            
+            document.getElementById('log').textContent = logText;
+            document.getElementById('log').scrollTop = document.getElementById('log').scrollHeight;
+            
+            console.log([${type}] ${message});
+        }
+
+        function clearLog() {
+            logText = '';
+            document.getElementById('log').textContent = 'Log cleared...\n';
+        }
+
+        function copyLog() {
+            navigator.clipboard.writeText(logText).then(() => {
+                alert('Log copied to clipboard!');
+            });
+        }
+
+        function setStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = <div class="status ${type}">${message}</div>;
+        }
+
+        function onGapiLoad() {
+            log('✅ Google APIs script loaded successfully');
+            gapiLoaded = true;
+            document.getElementById('gapiCheck').innerHTML = '<span class="check-pass">✅ LOADED</span>';
+            checkEnvironment();
+        }
+
+        function onGapiError() {
+            log('❌ Failed to load Google APIs script', 'error');
+            document.getElementById('gapiCheck').innerHTML = '<span class="check-fail">❌ FAILED</span>';
+        }
+
+        function onGsiLoad() {
+            log('✅ Google Identity Services script loaded successfully');
+            gsiLoaded = true;
+            document.getElementById('gsiCheck').innerHTML = '<span class="check-pass">✅ LOADED</span>';
+            checkEnvironment();
+        }
+
+        function onGsiError() {
+            log('❌ Failed to load Google Identity Services script', 'error');
+            document.getElementById('gsiCheck').innerHTML = '<span class="check-fail">❌ FAILED</span>';
+        }
+
+        function checkEnvironment() {
+            log('🔍 Checking environment...');
+            
+            // Check protocol
+            const protocol = window.location.protocol;
+            const hostname = window.location.hostname;
+            const isSecure = protocol === 'https:' || hostname === 'localhost' || hostname === '127.0.0.1';
+            
+            document.getElementById('protocolCheck').innerHTML = isSecure ? 
+                '<span class="check-pass">✅ OK</span>' : 
+                '<span class="check-fail">❌ NEED HTTPS/LOCALHOST</span>';
+            
+            log(Protocol: ${protocol}, Host: ${hostname}, Secure: ${isSecure});
+            log(Full URL: ${window.location.href});
+            
+            if (gapiLoaded && gsiLoaded && isSecure) {
+                log('✅ Environment looks good! Ready to test Client ID');
+                setStatus('clientIdStatus', 'Environment ready. Enter your Client ID above.', 'success');
+            } else {
+                log('❌ Environment issues detected', 'error');
+                let issues = [];
+                if (!gapiLoaded) issues.push('Google APIs not loaded');
+                if (!gsiLoaded) issues.push('Google Identity Services not loaded');
+                if (!isSecure) issues.push('Need HTTPS or localhost');
+                setStatus('clientIdStatus', Issues: ${issues.join(', ')}, 'error');
+            }
+        }
+
+        async function validateAndTest() {
+            const clientId = document.getElementById('clientId').value.trim();
+            log(🧪 Testing Client ID: ${clientId.substring(0, 20)}...);
+            
+            if (!clientId) {
+                setStatus('clientIdStatus', 'Please enter your Client ID', 'error');
+                return;
+            }
+            
+            if (!clientId.includes('.apps.googleusercontent.com')) {
+                setStatus('clientIdStatus', 'Invalid Client ID format. Should end with .apps.googleusercontent.com', 'error');
+                log('❌ Invalid Client ID format');
+                return;
+            }
+            
+            if (!gapiLoaded || !gsiLoaded) {
+                setStatus('clientIdStatus', 'Google APIs not loaded yet. Wait a moment and try again.', 'warning');
+                return;
+            }
+            
+            try {
+                // Initialize GAPI
+                log('🔄 Initializing Google API client...');
+                await new Promise((resolve) => gapi.load('client', resolve));
+                
+                await gapi.client.init({
+                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']
+                });
+                log('✅ Google API client initialized');
+                
+                // Initialize GSI
+                log('🔄 Initializing Google Sign-In...');
+                tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: 'https://www.googleapis.com/auth/drive.readonly',
+                    callback: (response) => {
+                        if (response.error) {
+                            log(❌ Auth error: ${response.error}, 'error');
+                            setStatus('authStatus', Authentication failed: ${response.error}, 'error');
+                        } else {
+                            accessToken = response.access_token;
+                            log('✅ Authentication successful!');
+                            setStatus('authStatus', 'Signed in successfully! Now test the Drive API below.', 'success');
+                            document.getElementById('apiStep').classList.remove('hidden');
+                        }
+                    },
+                    error_callback: (error) => {
+                        log(❌ Auth setup error: ${JSON.stringify(error)}, 'error');
+                        setStatus('authStatus', Auth setup failed: ${error.type}, 'error');
+                    }
+                });
+                
+                log('✅ Token client created successfully');
+                setStatus('clientIdStatus', 'Client ID validated! You can now test authentication below.', 'success');
+                document.getElementById('authStep').classList.remove('hidden');
+                
+            } catch (error) {
+                log(❌ Setup failed: ${error.message}, 'error');
+                setStatus('clientIdStatus', Setup failed: ${error.message}, 'error');
+                
+                // Common error explanations
+                if (error.message.includes('origin')) {
+                    setStatus('clientIdStatus', 'Origin mismatch! Make sure you added http://localhost:8000 to your OAuth settings in Google Cloud Console.', 'error');
+                }
+            }
+        }
+
+        function startAuth() {
+            if (!tokenClient) {
+                setStatus('authStatus', 'Token client not ready. Test Client ID first.', 'error');
+                return;
+            }
+            
+            log('🔐 Starting authentication flow...');
+            setStatus('authStatus', 'Opening Google sign-in popup...', 'info');
+            
+            try {
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            } catch (error) {
+                log(❌ Auth request failed: ${error.message}, 'error');
+                setStatus('authStatus', Auth request failed: ${error.message}, 'error');
+            }
+        }
+
+        async function testDriveAPI() {
+            if (!accessToken) {
+                setStatus('driveStatus', 'Not authenticated. Sign in first.', 'error');
+                return;
+            }
+            
+            log('📁 Testing Drive API call...');
+            setStatus('driveStatus', 'Loading your Drive files...', 'info');
+            
+            try {
+                const response = await gapi.client.drive.files.list({
+                    pageSize: 10,
+                    fields: 'files(id,name,mimeType,size)'
+                });
+                
+                const files = response.result.files;
+                log(✅ Drive API success! Found ${files.length} files:);
+                
+                let fileList = <strong>Your Google Drive files:</strong><br>;
+                files.forEach(file => {
+                    const size = file.size ? (${Math.round(file.size/1024)}KB) : '';
+                    fileList += 📄 ${file.name} ${size}<br>;
+                    log(`  - ${file.name} (${file.mimeType})`);
+                });
+                
+                setStatus('driveStatus', fileList + '<br><strong>🎉 SUCCESS! Your Google Drive API is working!</strong>', 'success');
+                
+            } catch (error) {
+                log(❌ Drive API failed: ${error.message}, 'error');
+                setStatus('driveStatus', Drive API failed: ${error.message}, 'error');
+                
+                if (error.status === 403) {
+                    setStatus('driveStatus', 'Permission denied. Make sure you enabled the Google Drive API in Google Cloud Console.', 'error');
+                }
+            }
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', function() {
+            log('🚀 Page loaded. Waiting for Google APIs...');
+            
+            // Check if scripts are already loaded (in case onload doesn't fire)
+            setTimeout(() => {
+                if (typeof gapi !== 'undefined' && !gapiLoaded) {
+                    onGapiLoad();
+                }
+                if (typeof google !== 'undefined' && !gsiLoaded) {
+                    onGsiLoad();
+                }
+            }, 2000);
+        });
+
+        // Capture all errors
+        window.addEventListener('error', function(e) {
+            log(💥 Error: ${e.message} (${e.filename}:${e.lineno}), 'error');
+        });
+
+        window.addEventListener('unhandledrejection', function(e) {
+            log(💥 Promise rejected: ${e.reason}, 'error');
+        });
+    </script>
+</body>
+</html>
