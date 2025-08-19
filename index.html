@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Google Drive File Manager</title>
+    <title>GitHub Login Page</title>
     <style>
         * {
             margin: 0;
@@ -128,11 +128,101 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             transition: all 0.3s ease;
             border: 1px solid #e1e5e9;
+            position: relative;
+            overflow: hidden;
         }
 
         .file-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .file-preview {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 48px;
+            cursor: pointer;
+        }
+
+        .file-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .file-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .preview-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            cursor: pointer;
+        }
+
+        .preview-content {
+            max-width: 90%;
+            max-height: 90%;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .preview-close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .auth-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f0f8f0;
+            border-radius: 8px;
+            border: 1px solid #4caf50;
+        }
+
+        .auth-indicator {
+            width: 8px;
+            height: 8px;
+            background: #4caf50;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
         }
 
         .file-icon {
@@ -273,16 +363,20 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🗂️ Google Drive File Manager</h1>
-            <p>Access and manage your Google Drive files with ease</p>
+            <h1>GitHub Login Page</h1>
+            <p>Access your Projects from anywhere aroung the globe</p>
             
             <div class="auth-section">
                 <div id="signed-out" style="display: none;">
-                    <p>Please sign in to access your Google Drive files</p>
+                    <p>Please sign in to access your GitHub Account</p>
                     <button class="btn" onclick="signIn()">Sign In with Google</button>
                 </div>
                 
                 <div id="signed-in" style="display: none;">
+                    <div class="auth-status">
+                        <div class="auth-indicator"></div>
+                        <span>Authenticated & Auto-login enabled</span>
+                    </div>
                     <div class="user-info">
                         <img id="user-avatar" class="user-avatar" src="" alt="User Avatar">
                         <div>
@@ -328,6 +422,14 @@
         </div>
     </div>
 
+    <!-- Preview Overlay -->
+    <div class="preview-overlay" id="preview-overlay" onclick="closePreview()">
+        <div class="preview-content" onclick="event.stopPropagation()">
+            <button class="preview-close" onclick="closePreview()">&times;</button>
+            <div id="preview-container"></div>
+        </div>
+    </div>
+
     <script src="https://apis.google.com/js/api.js"></script>
     <script src="https://accounts.google.com/gsi/client"></script>
     
@@ -343,6 +445,10 @@
         let gsi_inited = false;
         let currentFolder = '';
         let folderStack = [];
+        let fileCache = new Map(); // Cache for file thumbnails and data
+
+        // Storage key for persistent auth
+        const AUTH_STORAGE_KEY = 'gdrive_auth_token';
 
         // Initialize Google APIs
         function gapiLoaded() {
@@ -370,8 +476,62 @@
 
         function maybeEnableButtons() {
             if (gapi_inited && gsi_inited) {
-                checkSignInStatus();
+                checkStoredAuth();
             }
+        }
+
+        // Check for stored authentication
+        function checkStoredAuth() {
+            const storedAuth = getStoredAuth();
+            if (storedAuth && storedAuth.access_token && !isTokenExpired(storedAuth)) {
+                // Set the stored token
+                gapi.client.setToken(storedAuth);
+                updateSigninStatus(true);
+                loadUserProfile();
+                loadFiles();
+            } else {
+                // Clear expired token
+                if (storedAuth) {
+                    clearStoredAuth();
+                }
+                updateSigninStatus(false);
+            }
+        }
+
+        function getStoredAuth() {
+            try {
+                const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+                return stored ? JSON.parse(stored) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function storeAuth(token) {
+            try {
+                // Add expiration timestamp (tokens typically last 1 hour)
+                const tokenWithExpiry = {
+                    ...token,
+                    expires_at: Date.now() + (token.expires_in * 1000)
+                };
+                localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(tokenWithExpiry));
+            } catch (e) {
+                console.warn('Failed to store auth token:', e);
+            }
+        }
+
+        function clearStoredAuth() {
+            try {
+                localStorage.removeItem(AUTH_STORAGE_KEY);
+            } catch (e) {
+                console.warn('Failed to clear stored auth:', e);
+            }
+        }
+
+        function isTokenExpired(token) {
+            if (!token.expires_at) return true;
+            // Check if token expires in the next 5 minutes
+            return Date.now() >= (token.expires_at - 300000);
         }
 
         function handleAuthResponse(resp) {
@@ -379,6 +539,10 @@
                 showError('Authentication failed: ' + resp.error);
                 return;
             }
+            
+            // Store the token for persistent login
+            storeAuth(resp);
+            gapi.client.setToken(resp);
             
             updateSigninStatus(true);
             loadUserProfile();
@@ -416,10 +580,12 @@
                 google.accounts.oauth2.revoke(token.access_token);
                 gapi.client.setToken('');
             }
+            clearStoredAuth(); // Clear stored authentication
             updateSigninStatus(false);
             document.getElementById('files-grid').innerHTML = '';
             currentFolder = '';
             folderStack = [];
+            fileCache.clear();
         }
 
         async function loadUserProfile() {
@@ -452,7 +618,7 @@
                 const response = await gapi.client.drive.files.list({
                     q: query,
                     orderBy: 'folder,name',
-                    fields: 'files(id,name,mimeType,size,modifiedTime,parents,webViewLink,webContentLink)',
+                    fields: 'files(id,name,mimeType,size,modifiedTime,parents,webViewLink,webContentLink,thumbnailLink,hasThumbnail)',
                 });
 
                 const files = response.result.files;
@@ -491,10 +657,10 @@
             const card = document.createElement('div');
             card.className = 'file-card';
             
-            const icon = getFileIcon(file.mimeType);
+            const previewHtml = createFilePreview(file);
             
             card.innerHTML = `
-                <div class="file-icon">${icon}</div>
+                ${previewHtml}
                 <div class="file-name">${file.name}</div>
                 <div class="file-info">
                     <div>Size: ${size}</div>
@@ -504,13 +670,47 @@
                     ${isFolder ? 
                         `<button class="btn btn-small btn-outline" onclick="openFolder('${file.id}', '${file.name}')">Open</button>` :
                         `<button class="btn btn-small btn-outline" onclick="viewFile('${file.webViewLink}')">View</button>
-                         <button class="btn btn-small btn-outline" onclick="downloadFile('${file.id}', '${file.name}')">Download</button>`
+                         <button class="btn btn-small btn-outline" onclick="downloadFile('${file.id}', '${file.name}')">Download</button>
+                         <button class="btn btn-small btn-outline" onclick="previewFile('${file.id}', '${file.mimeType}', '${file.name}')">Preview</button>`
                     }
                     <button class="btn btn-small btn-danger" onclick="deleteFile('${file.id}', '${file.name}')">Delete</button>
                 </div>
             `;
             
             return card;
+        }
+
+        function createFilePreview(file) {
+            const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
+            
+            if (isFolder) {
+                return `<div class="file-preview" onclick="openFolder('${file.id}', '${file.name}')">📁</div>`;
+            }
+            
+            // Check if file has thumbnail
+            if (file.thumbnailLink) {
+                return `<div class="file-preview" onclick="previewFile('${file.id}', '${file.mimeType}', '${file.name}')">
+                    <img src="${file.thumbnailLink}" alt="${file.name}" onerror="this.parentElement.innerHTML='${getFileIcon(file.mimeType)}'">
+                </div>`;
+            }
+            
+            // For images, try to load thumbnail
+            if (file.mimeType.startsWith('image/')) {
+                return `<div class="file-preview" onclick="previewFile('${file.id}', '${file.mimeType}', '${file.name}')">
+                    <img src="https://drive.google.com/thumbnail?id=${file.id}&sz=w400" alt="${file.name}" onerror="this.parentElement.innerHTML='${getFileIcon(file.mimeType)}'">
+                </div>`;
+            }
+            
+            // For videos
+            if (file.mimeType.startsWith('video/')) {
+                return `<div class="file-preview" onclick="previewFile('${file.id}', '${file.mimeType}', '${file.name}')">
+                    <img src="https://drive.google.com/thumbnail?id=${file.id}&sz=w400" alt="${file.name}" onerror="this.parentElement.innerHTML='${getFileIcon(file.mimeType)}'">
+                </div>`;
+            }
+            
+            // Default icon for other file types
+            const icon = getFileIcon(file.mimeType);
+            return `<div class="file-preview" onclick="previewFile('${file.id}', '${file.mimeType}', '${file.name}')">${icon}</div>`;
         }
 
         function getFileIcon(mimeType) {
@@ -573,6 +773,98 @@
 
         function viewFile(webViewLink) {
             window.open(webViewLink, '_blank');
+        }
+
+        async function previewFile(fileId, mimeType, fileName) {
+            const overlay = document.getElementById('preview-overlay');
+            const container = document.getElementById('preview-container');
+            
+            overlay.style.display = 'flex';
+            container.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading preview...</p></div>';
+            
+            try {
+                if (mimeType.startsWith('image/')) {
+                    await previewImage(fileId, fileName, container);
+                } else if (mimeType.startsWith('video/')) {
+                    await previewVideo(fileId, fileName, container);
+                } else if (mimeType === 'application/pdf') {
+                    await previewPDF(fileId, fileName, container);
+                } else if (mimeType.startsWith('text/') || mimeType.includes('document') || mimeType.includes('plain')) {
+                    await previewText(fileId, fileName, container);
+                } else {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 40px;">
+                            <div style="font-size: 48px; margin-bottom: 20px;">${getFileIcon(mimeType)}</div>
+                            <h3>${fileName}</h3>
+                            <p>Preview not available for this file type</p>
+                            <button class="btn" onclick="viewFile('https://drive.google.com/file/d/${fileId}/view')">Open in Google Drive</button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 40px;">
+                        <p style="color: red;">Error loading preview: ${error.message}</p>
+                        <button class="btn" onclick="viewFile('https://drive.google.com/file/d/${fileId}/view')">Open in Google Drive</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function previewImage(fileId, fileName, container) {
+            const imageUrl = `https://drive.google.com/uc?id=${fileId}`;
+            container.innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 15px;">${fileName}</h3>
+                    <img src="${imageUrl}" style="max-width: 100%; max-height: 600px; border-radius: 8px;" alt="${fileName}">
+                </div>
+            `;
+        }
+
+        async function previewVideo(fileId, fileName, container) {
+            const videoUrl = `https://drive.google.com/uc?id=${fileId}`;
+            container.innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 15px;">${fileName}</h3>
+                    <video controls style="max-width: 100%; max-height: 600px; border-radius: 8px;">
+                        <source src="${videoUrl}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            `;
+        }
+
+        async function previewPDF(fileId, fileName, container) {
+            const pdfUrl = `https://drive.google.com/file/d/${fileId}/preview`;
+            container.innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="margin-bottom: 15px;">${fileName}</h3>
+                    <iframe src="${pdfUrl}" style="width: 100%; height: 600px; border: none; border-radius: 8px;"></iframe>
+                </div>
+            `;
+        }
+
+        async function previewText(fileId, fileName, container) {
+            try {
+                const response = await gapi.client.drive.files.get({
+                    fileId: fileId,
+                    alt: 'media'
+                });
+                
+                container.innerHTML = `
+                    <div style="text-align: left;">
+                        <h3 style="margin-bottom: 15px; text-align: center;">${fileName}</h3>
+                        <pre style="background: #f5f5f5; padding: 20px; border-radius: 8px; max-height: 600px; overflow: auto; white-space: pre-wrap;">${response.body}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                throw new Error('Could not load text content');
+            }
+        }
+
+        function closePreview() {
+            document.getElementById('preview-overlay').style.display = 'none';
+            document.getElementById('preview-container').innerHTML = '';
         }
 
         async function downloadFile(fileId, fileName) {
@@ -720,4 +1012,3 @@
     </script>
 </body>
 </html>
-
